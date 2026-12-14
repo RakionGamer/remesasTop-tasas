@@ -3,11 +3,10 @@ import { GoogleGenAI } from "@google/genai";
 import { validarTasasPorCantidad } from "../../../lib/cleaner";
 
 const MODELOS_FALLBACK = [
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-3.5-flash-lite",
   "gemini-3.5-flash",
   "gemini-3.6-flash",
-  "gemini-3-flash-preview"
+  "gemini-3-flash-preview",
 ];
 
 async function llamarGeminiConFallback(
@@ -34,6 +33,7 @@ async function llamarGeminiConFallback(
         const es503 = error?.status === 503 || error?.code === 503;
         const esRateLimitExceeded =
           error?.status === 429 || error?.code === 429;
+        const es404 = error?.status === 404 || error?.code === 404;
         const esUltimoIntento = intento === maxReintentosPorModelo - 1;
 
         console.log(
@@ -41,7 +41,12 @@ async function llamarGeminiConFallback(
           error?.message
         );
 
-        if ((es503 || esRateLimitExceeded) && !esUltimoIntento) {
+        if (es404) {
+          console.log(
+            `⚠️ Modelo ${modelo} no disponible (404), probando siguiente modelo...`
+          );
+          break;
+        } else if ((es503 || esRateLimitExceeded) && !esUltimoIntento) {
           const espera = Math.pow(2, intento) * 1000;
           console.log(`⏳ Esperando ${espera}ms antes de reintentar...`);
           await new Promise((resolve) => setTimeout(resolve, espera));
